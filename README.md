@@ -40,7 +40,8 @@ and `'nın` become shared tokens across every proper noun, and English contracti
 ## Install & use
 
 ```bash
-pip install git+https://github.com/ozgurcanyildiz/kesme        # add [parquet,hub] for the benchmark
+git clone https://github.com/ozgurcanyildiz/kesme && cd kesme   # the tokenizer files live in the repo
+pip install -e .                                                # add [parquet,hub] for the benchmark
 ```
 
 ```console
