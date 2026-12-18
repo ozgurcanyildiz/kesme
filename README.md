@@ -16,6 +16,12 @@ On held-out Turkish web text, kesme-tr-32k needs **26% fewer tokens than GPT-4o'
 and **45% fewer than GPT-4's cl100k**, with a vocabulary 3–6× smaller. For a model, that means more Turkish
 in every context window and fewer forward passes per answer.
 
+**[Try it in your browser →](https://ozgurcanyildiz.github.io/kesme/demo/)** Type Turkish and watch kesme, GPT-4o and
+GPT-4 tokenize it side by side. The page runs a dependency-free JavaScript BPE (`demo/bpe.js`); a test checks that it
+matches tiktoken id for id.
+
+[![The in-browser demo](docs/demo.jpg)](https://ozgurcanyildiz.github.io/kesme/demo/)
+
 ## The bug that started it
 
 Byte-level BPE tokenizers (GPT-2, GPT-4, Llama 3, nanochat, …) first split text with a regex and only merge bytes
@@ -40,7 +46,7 @@ and `'nın` become shared tokens across every proper noun, and English contracti
 ## Install & use
 
 ```bash
-pip install https://github.com/ozgurcanyildiz/kesme/releases/download/v0.2.0/kesme-0.2.0-py3-none-any.whl
+pip install https://github.com/ozgurcanyildiz/kesme/releases/download/v0.3.0/kesme-0.3.0-py3-none-any.whl
 pip install "kesme[parquet,hub] @ git+https://github.com/ozgurcanyildiz/kesme"   # extras for the benchmark
 ```
 
@@ -80,20 +86,21 @@ kesme was trained only on the train split. CI repeats a smaller run on every pus
 
 | tokenizer | vocab | tokens/word ↓ | 3+ tokens ↓ | `'ek` intact ↑ | morph cut precision ↑ | MB/s ↑ |
 |---|---:|---:|---:|---:|---:|---:|
-| ytu-ce-cosmos/turkish-gpt2 | 50,257 | 1.553 ±0.013 | 4.8% | 85.0% ±1.6% | 0.80 ±0.11 | 3.4 |
-| **kesme-tr-32k** | 32,768 | **1.651** ±0.015 | 7.3% | **96.7%** ±0.4% | **0.82** ±0.09 | **18.0** |
-| TURKCELL/Turkcell-LLM-7b-v1 | 48,351 | 1.935 ±0.017 | 15.8% | 98.2% ±0.4% | 0.50 ±0.10 | 3.9 |
-| gemma-3 | 262,144 | 2.202 ±0.017 | 23.5% | 96.3% ±0.6% | 0.45 ±0.08 | 4.2 |
-| Llama-3.2 | 128,000 | 2.225 ±0.015 | 27.5% | 79.0% ±1.7% | 0.37 ±0.07 | 3.3 |
-| o200k_base (GPT-4o) | 200,019 | 2.233 ±0.016 | 27.5% | 75.8% ±1.6% | 0.41 ±0.07 | 16.7 |
-| Mistral-Nemo | 131,072 | 2.504 ±0.018 | 35.8% | 80.5% ±1.2% | 0.37 ±0.05 | 3.2 |
-| Qwen3 | 151,643 | 2.590 ±0.016 | 39.2% | 58.1% ±1.5% | 0.37 ±0.06 | 2.8 |
-| cl100k_base (GPT-4) | 100,277 | 2.986 ±0.019 | 51.5% | 57.9% ±1.5% | 0.30 ±0.04 | 13.0 |
-| DeepSeek-V3 | 128,000 | 3.140 ±0.020 | 54.9% | 77.0% ±1.3% | 0.29 ±0.04 | 3.0 |
-| gpt2 | 50,257 | 3.780 ±0.026 | 64.9% | 59.2% ±1.6% | 0.27 ±0.03 | 14.2 |
+| ytu-ce-cosmos/turkish-gpt2 | 50,257 | 1.553 ±0.013 | 4.8% | 85.0% ±1.6% | 0.727 ±0.016 | 3.2 |
+| **kesme-tr-32k** | 32,768 | 1.651 ±0.015 | 7.3% | 96.7% ±0.4% | 0.713 ±0.015 | 19.1 |
+| TURKCELL/Turkcell-LLM-7b-v1 | 48,351 | 1.935 ±0.017 | 15.8% | 98.2% ±0.4% | 0.565 ±0.014 | 4.0 |
+| gemma-3 | 262,144 | 2.202 ±0.017 | 23.5% | 96.3% ±0.6% | 0.490 ±0.012 | 4.4 |
+| Llama-3.2 | 128,000 | 2.225 ±0.015 | 27.5% | 79.0% ±1.7% | 0.436 ±0.012 | 3.3 |
+| o200k_base (GPT-4o) | 200,019 | 2.233 ±0.016 | 27.5% | 75.8% ±1.6% | 0.472 ±0.011 | 17.0 |
+| Mistral-Nemo | 131,072 | 2.504 ±0.018 | 35.8% | 80.5% ±1.2% | 0.363 ±0.008 | 3.2 |
+| Qwen3 | 151,643 | 2.590 ±0.016 | 39.2% | 58.1% ±1.5% | 0.406 ±0.010 | 3.0 |
+| cl100k_base (GPT-4) | 100,277 | 2.986 ±0.019 | 51.5% | 57.9% ±1.5% | 0.354 ±0.008 | 13.3 |
+| DeepSeek-V3 | 128,000 | 3.140 ±0.020 | 54.9% | 77.0% ±1.3% | 0.329 ±0.007 | 2.9 |
+| gpt2 | 50,257 | 3.780 ±0.026 | 64.9% | 59.2% ±1.6% | 0.303 ±0.005 | 14.0 |
 
-± is the half-width of a paired 95% bootstrap interval (1,000 resamples of the 2,000 documents, or of the 145 gold
-words). Morph recall, bytes/token and the English control are in `bench/results/results.md`.
+± is the half-width of a paired 95% bootstrap interval (1,000 resamples of the 2,000 documents, or of the 4,222 gold
+words). Morph recall, bytes/token, the hand-made gold list's scores and the English control are in
+`bench/results/results.md`.
 
 **What the columns mean** (`src/kesme/metrics.py`):
 
@@ -105,9 +112,9 @@ words). Morph recall, bytes/token and the English control are in `bench/results/
   each occurrence is a free, exact gold label. The suffix counts as intact if it starts at a token boundary and is not
   split further (`'dan`, or `'` + `dan`).
 * **morph cut precision** answers this: when a tokenizer cuts *inside* a word, how often is the cut at a real morpheme
-  boundary (`ev|ler|imiz|den`)? It is scored against 145 hand-segmented words (`src/kesme/data/morph_gold_tr.tsv`).
-  Recall is shown but should not be ranked on. A tokenizer that keeps `evlerimizden` as one token makes no cut and
-  scores recall 0, which is a compression win, not a linguistic failure.
+  boundary (`ev|ler|imiz|den`)? It is scored against 4,222 attested Turkish word forms with known boundaries (see
+  [the gold set](#a-gold-set-that-builds-itself)). Recall is shown but should not be ranked on. A tokenizer that keeps
+  `evlerimizden` as one token makes no cut and scores recall 0, which is a compression win, not a linguistic failure.
 
 **Reading it honestly:**
 
@@ -117,28 +124,46 @@ words). Morph recall, bytes/token and the English control are in `bench/results/
   **1.97 tokens/word on English**). kesme-tr-32k keeps English at 1.59 because ~10% of its training text was English
   and ~5% code. Every tokenizer's English/Turkish trade-off is in `bench/results/results.md`. OpenAI's and Meta's
   tokenizers pay 1.72–2.82× more tokens for Turkish than for English. kesme pays 1.04×.
-* Morph precision tracks Turkish-specific training (0.80–0.82) much more than vocabulary size. Gemma's 262k
-  vocabulary only reaches 0.45.
-* The gold list is small, hand-made by one annotator, and mostly inflection. The intervals show the consequence:
-  morph precision is ±0.03–0.12, against ±0.4–1.7 points for suffix integrity, which is scored on thousands of corpus
-  occurrences. Retraining the same recipe with a different English source also moved it by about ±0.05. Read the morph
-  column as tiers (Turkish-trained ≈ 0.8, multilingual ≈ 0.3–0.5), not as a ranking. Growing the list is on the
-  [roadmap](ROADMAP.md).
+* Morph precision tracks Turkish-specific training much more than vocabulary size. The two Turkish-trained
+  tokenizers are tied (0.727 ±0.016 vs 0.713 ±0.015), Turkcell's Turkish-extended Mistral vocabulary reaches 0.565,
+  and the multilingual tokenizers sit at 0.30–0.49. Gemma's 262k vocabulary reaches only 0.49.
+
+## A gold set that builds itself
+
+The first version of the morph metric used 145 hand-segmented words, and its intervals were ±0.08–0.12, too wide
+to rank anything. Retraining a tokenizer with a different English source moved it by ±0.05. Writing hundreds more by
+hand would be slow and error-prone, so `kesme.morph` *generates* them instead:
+
+* a small rule engine for regular Turkish inflection: two- and four-way vowel harmony, `d/t` assimilation, buffer
+  letters (`kapı+yı`, `aile+si+ne`), the future `k → ğ` (`gel+eceğ+im`), and stem softening and vowel loss from
+  explicit alternates (`kitap → kitab+ı`, `ağız → ağz+ı`), never from guesses;
+* 76 noun and 37 verb stems through plural × possessive × case and tense × negation × person paradigms produce
+  6,863 forms, and their boundaries are known by construction;
+* 682 forms that the paradigms reach with *two* different segmentations (`kitabını` = `kitab+ın+ı` "your book" or
+  `kitab+ı+nı` "his book") are dropped, because no single answer is right;
+* the rest are kept only if they occur ≥ 5 times in 168k FineWeb-2 **train** documents, which also filters out any
+  form a rule over-generates. 4,222 remain: 3,260 noun forms and 962 verb forms.
+
+A test checks that the generator agrees with every hand-segmented word it can also produce. The intervals shrank
+6–7× (to ±0.005–0.016), and the noisy 48k outlier of the old list (0.88) disappeared into a smooth trend. The
+generated set covers regular inflection only (no derivation, no irregular stems), so it measures a well-defined
+slice of Turkish morphology rather than all of it.
 
 ## How vocabulary size trades off
 
 Same data and regex, five sizes (`bench/sweep/`, special tokens included in the count):
 
-| vocab | tokens/word ↓ | 3+ tokens ↓ | `'ek` intact ↑ | morph cut precision ↑ |
-|---:|---:|---:|---:|---:|
-| 16k | 1.835 ±0.016 | 12.3% | 93.7% | 0.77 ±0.08 |
-| 24k | 1.723 ±0.015 | 9.1% | 96.3% | 0.81 ±0.08 |
-| **32k (released)** | **1.651** ±0.015 | 7.3% | 96.7% | 0.82 ±0.09 |
-| 48k | 1.564 ±0.014 | 5.4% | 97.6% | 0.88 ±0.09 |
-| 64k | 1.514 ±0.013 | 4.3% | 97.7% | 0.84 ±0.12 |
+| vocab | tokens/word ↓ | 3+ tokens ↓ | `'ek` intact ↑ | morph cut precision ↑ | morph recall |
+|---:|---:|---:|---:|---:|---:|
+| 16k | 1.835 ±0.016 | 12.3% | 93.7% | 0.695 ±0.013 | 0.384 ±0.008 |
+| 24k | 1.723 ±0.015 | 9.1% | 96.3% | 0.704 ±0.014 | 0.354 ±0.007 |
+| **32k (released)** | 1.651 ±0.015 | 7.3% | 96.7% | 0.713 ±0.015 | 0.325 ±0.007 |
+| 48k | 1.564 ±0.014 | 5.4% | 97.6% | 0.719 ±0.015 | 0.295 ±0.007 |
+| 64k | 1.514 ±0.013 | 4.3% | 97.7% | 0.729 ±0.016 | 0.270 ±0.007 |
 
 Each doubling buys less: 16k → 32k saves 10.0% of tokens, 32k → 64k saves 8.3%, and the embedding and output layers
-grow in proportion. 32k stays the release size because it was the size the small models in this project could afford
+grow in proportion. Morph precision rises steadily with size (0.695 → 0.729) because larger vocabularies make fewer,
+better-placed cuts, while recall falls as more whole words become single tokens. 32k stays the release size because it was the size the small models in this project could afford
 (the d12 model's embedding + unembedding at 64k would be 2× larger). A larger model should take 48k or 64k. At 64k
 kesme beats the Turkish-only tokenizer outright (1.514 vs 1.553).
 
@@ -148,11 +173,16 @@ Two 32k tokenizers were trained on identical data and differ **only** in the pre
 
 | | tokens/word | `'ek` intact | morph cut precision |
 |---|---:|---:|---:|
-| nanochat / GPT-4 regex | 1.635 ±0.015 | 82.6% ±1.6% | 0.76 ±0.11 |
-| kesme regex | 1.633 ±0.015 | **96.8%** ±0.4% | 0.76 ±0.11 |
+| nanochat / GPT-4 regex | 1.635 ±0.015 | 82.6% ±1.6% | 0.703 ±0.016 |
+| kesme regex | 1.633 ±0.015 | **96.8%** ±0.4% | 0.703 ±0.016 |
 
 The intervals do not overlap for suffix integrity, and they overlap entirely for efficiency: the regex buys correct
 suffixes for free.
+
+Why "only" 83% → 97%? The English rule fires on suffixes that start with *s, d, m* or *t* after a **straight**
+apostrophe. In raw Turkish web text 58% of these apostrophes are curly (`’`), which the rule ignores. Among
+straight-apostrophe suffixes it breaks **34%**. Any pipeline that normalizes `’` to `'` (as `kesme.normalize` and
+most cleaning scripts do) therefore makes the GPT-4 regex roughly twice as harmful.
 
 Each tokenizer was then used to train the same small GPT from scratch (nanochat, depth 6, 49M Turkish tokens, one
 RTX 4050 laptop GPU, 9 min per run). Validation is the held-out FineWeb-2 test split, and bits-per-byte keeps the
@@ -193,10 +223,13 @@ src/kesme/
   tokenizer.py   one interface over tiktoken / HF / local tokenizers: token count + char boundaries
   metrics.py     efficiency, apostrophe-suffix integrity, morpheme-boundary precision/recall
   normalize.py   Turkish case mapping (I/ı, İ/i) and safe normalization
-  data/morph_gold_tr.tsv   145 hand-segmented words (CC0)
+  morph.py       rule-based Turkish inflection generator with known morpheme boundaries
+  data/morph_paradigm_tr.tsv  4,222 generated + corpus-attested forms (CC0)
+  data/morph_gold_tr.tsv      145 hand-segmented words (CC0)
   stats.py       paired percentile bootstrap (the same resamples for every tokenizer)
   tokenizers/kesme-tr-32k/  tokenizer.json + kesme.tiktoken + kesme.json (pattern, special tokens, training mix)
-bench/           run.py (tables), plot.py (chart), fetch_corpus.py, ablation/ and sweep/ tokenizers, results
+bench/           run.py (tables), plot.py (chart), make_paradigm_gold.py, fetch_corpus.py, ablation/, sweep/, results
+demo/            in-browser comparison page; bpe.js is a dependency-free BPE encoder (tested id-equal to tiktoken)
 ```
 
 Some details that took the most care:
@@ -222,7 +255,7 @@ Every source permits commercial use. An earlier version used English from Nemotr
 retrained with FineWeb on the same recipe before release, and the benchmark numbers barely moved
 (tokens/word 1.652 → 1.651, suffix integrity 97.0% → 96.7%).
 
-Code and tokenizer files: MIT (attribution for the training data as listed above). Gold morphology list: CC0.
+Code and tokenizer files: MIT (attribution for the training data as listed above). Gold morphology lists: CC0.
 
 ## Roadmap
 

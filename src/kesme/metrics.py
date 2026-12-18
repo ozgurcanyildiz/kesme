@@ -129,10 +129,17 @@ def apostrophe(seg: Segmenter, texts: Iterable[str]) -> Apostrophe:
     return apostrophe_from(column_sums(apostrophe_units(seg, texts), 3))
 
 
-def load_gold() -> list[tuple[str, list[int]]]:
-    """Gold segmentations as ``(word, internal boundary offsets)``."""
+GOLD_FILES = {"hand": "morph_gold_tr.tsv", "paradigm": "morph_paradigm_tr.tsv"}
+
+
+def load_gold(name: str = "paradigm") -> list[tuple[str, list[int]]]:
+    """Gold segmentations as ``(word, internal boundary offsets)``.
+
+    ``hand``: 145 hand-segmented words. ``paradigm``: words from the rule-based generator in
+    ``kesme.morph`` that are attested in Turkish web text (``bench/make_paradigm_gold.py``).
+    """
     out = []
-    text = resources.files("kesme").joinpath("data/morph_gold_tr.tsv").read_text(encoding="utf-8")
+    text = resources.files("kesme").joinpath("data", GOLD_FILES[name]).read_text(encoding="utf-8")
     for line in text.splitlines():
         if not line or line.startswith("#"):
             continue

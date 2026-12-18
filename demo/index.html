@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kesme: how tokenizers cut Turkish</title>
+<meta name="description" content="Type Turkish and compare how kesme-tr-32k, GPT-4o and GPT-4 tokenizers split it. Runs entirely in your browser.">
+<style>
+  :root {
+    --bg: #fbfaf8; --surface: #ffffff; --ink: #1a1a1a; --ink-2: #5f5f5f; --line: #e4e2de;
+    --accent: #1f6fd1; --warn: #b4410f;
+    --t0: #dbe8fb; --t1: #fde3cf; --t2: #dcf1dc; --t3: #efe0f7; --t4: #fbf0c4;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, "Segoe UI", system-ui, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141414; --surface: #1c1c1c; --ink: #ececec; --ink-2: #a2a2a2; --line: #2e2e2e;
+      --accent: #5ea2f2; --warn: #f08a54;
+      --t0: #1f3553; --t1: #4a3020; --t2: #23402a; --t3: #3a2a48; --t4: #44401f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans); }
+  main { max-width: 980px; margin: 0 auto; padding: 48px 20px 64px; }
+  h1 { font-size: 30px; line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.01em; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lede { color: var(--ink-2); margin: 0 0 28px; max-width: 68ch; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .presets button { font: 14px var(--sans); color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+    border-radius: 999px; padding: 6px 14px; cursor: pointer; min-height: 36px; }
+  .presets button:hover { border-color: var(--accent); }
+  .presets button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  textarea { width: 100%; min-height: 120px; resize: vertical; font: 16px/1.5 var(--sans); color: var(--ink);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .headline { margin: 22px 0 8px; font-size: 18px; min-height: 1.6em; }
+  .headline strong { color: var(--accent); font-variant-numeric: tabular-nums; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-top: 14px; }
+  .panel header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .panel h2 { font-size: 15px; margin: 0; }
+  .panel h2 small { color: var(--ink-2); font-weight: 400; }
+  .stats { color: var(--ink-2); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .stats b { color: var(--ink); font-size: 18px; }
+  .tokens { font: 15px/2 var(--mono); white-space: pre-wrap; word-break: break-word; }
+  .tok { border-radius: 4px; padding: 2px 0; margin-right: 1px; }
+  .tok.c0 { background: var(--t0); } .tok.c1 { background: var(--t1); } .tok.c2 { background: var(--t2); }
+  .tok.c3 { background: var(--t3); } .tok.c4 { background: var(--t4); }
+  .bar { height: 6px; border-radius: 3px; background: var(--line); margin-top: 12px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--ink-2); border-radius: 0 3px 3px 0; }
+  .panel.kesme .bar i { background: var(--accent); }
+  .note { color: var(--ink-2); font-size: 14px; }
+  .split { margin-top: 32px; }
+  .split h3 { font-size: 16px; margin: 0 0 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 8px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--ink-2); font-weight: 500; }
+  td code { font-family: var(--mono); }
+  .bad { color: var(--warn); }
+  footer { margin-top: 40px; color: var(--ink-2); font-size: 14px; }
+  a { color: var(--accent); }
+  .err { color: var(--warn); }
+</style>
+</head>
+<body>
+<main>
+  <h1>How do tokenizers cut <em>Turkish</em>?</h1>
+  <p class="lede">Type or paste Turkish text. Each box shows how a tokenizer splits it: every coloured piece is one
+    token, and fewer tokens means more text fits in a model's context and less compute per answer. Everything runs in
+    your browser.</p>
+
+  <div class="presets" role="group" aria-label="Example texts">
+    <button type="button" data-preset="news" aria-pressed="true">News</button>
+    <button type="button" data-preset="names">Proper nouns + suffixes</button>
+    <button type="button" data-preset="agg">Long words</button>
+    <button type="button" data-preset="code">Code</button>
+  </div>
+  <label for="text" class="note">Text</label>
+  <textarea id="text" spellcheck="false"></textarea>
+
+  <p class="headline" id="headline" aria-live="polite"></p>
+
+  <section class="panel kesme" id="p-kesme" aria-label="kesme-tr-32k"></section>
+  <section class="panel" id="p-o200k" aria-label="GPT-4o"></section>
+  <section class="panel" id="p-cl100k" aria-label="GPT-4"></section>
+
+  <section class="split">
+    <h3>Why apostrophes matter</h3>
+    <p class="note">Before merging, every tokenizer first chops text into chunks with a regex. GPT-4's regex was written
+      for English contractions (<code>it's</code>), and it cuts Turkish case suffixes in half. It fires on suffixes that
+      start with <i>s, d, m</i> or <i>t</i> after a straight apostrophe: <b>34%</b> of such suffixes in Turkish web text.
+      kesme changes that one rule.</p>
+    <table id="splits"><thead><tr><th>word</th><th>GPT-4 pre-tokenizer</th><th>kesme pre-tokenizer</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <footer>
+    kesme-tr-32k is a 32k byte-level BPE tokenizer trained on Turkish web text (FineWeb-2) with some English and code.
+    Source, benchmark and methodology: <a href="https://github.com/ozgurcanyildiz/kesme">github.com/ozgurcanyildiz/kesme</a>.
+    GPT-4o / GPT-4 tokenizers load from <a href="https://www.npmjs.com/package/js-tiktoken">js-tiktoken</a> via jsDelivr.
+  </footer>
+</main>
+
+<script type="module">
+import { BPE, PATTERNS, pieces, preSplit } from "./bpe.js";
+
+const PRESETS = {
+  news: "Türkiye'nin en kalabalık şehri İstanbul'da yaşayan üniversite öğrencileri, yapay zekâ modellerinin Türkçe metinleri İngilizceye göre neden daha pahalıya işlediğini araştırıyor.",
+  names: "Ankara'dan İstanbul'a, oradan da İzmir'e geçtik. Türkiye'mizde yazın Mehmet'ten aldığım kitabı Ayşe'de unuttum; Godot'nun belgelerinde Node'un nasıl çalıştığı anlatılıyor, Python'da ise Django'su var.",
+  agg: "Çekoslovakyalılaştıramadıklarımızdanmışsınız. Evlerimizden çıkamadığımız günlerde arkadaşlarımızla görüşemiyorduk.",
+  code: "func _ready() -> void:\n\tvar hız := 3.5\n\t# Oyuncunun canını kontrol et\n\tif can <= 0:\n\t\tprint(\"Oyun bitti!\")",
+};
+const RANKS_URL = "../src/kesme/tokenizers/kesme-tr-32k/kesme.tiktoken";
+const TIKTOKEN = "https://cdn.jsdelivr.net/npm/js-tiktoken@1.0.21";
+
+const $ = (s) => document.querySelector(s);
+const text = $("#text");
+const tokenizers = {};
+
+function renderPanel(el, name, sub, n, ps, maxN) {
+  const words = (text.value.match(/\p{L}+/gu) || []).length;
+  el.innerHTML = "";
+  const head = document.createElement("header");
+  head.innerHTML = `<h2>${name} <small>${sub}</small></h2>
+    <span class="stats"><b>${n}</b> tokens · ${(words ? n / words : 0).toFixed(2)} per word</span>`;
+  const box = document.createElement("div");
+  box.className = "tokens";
+  ps.forEach((p, i) => {
+    const s = document.createElement("span");
+    s.className = `tok c${i % 5}`;
+    s.textContent = p;
+    box.appendChild(s);
+  });
+  const bar = document.createElement("div");
+  bar.className = "bar";
+  bar.innerHTML = `<i style="width:${maxN ? (100 * n) / maxN : 0}%"></i>`;
+  el.append(head, box, bar);
+}
+
+function tiktokenPieces(enc, t) {
+  // decode tokens in groups so that tokens holding part of a multi-byte character merge for display
+  const ids = enc.encode(t);
+  const out = [];
+  let buf = [];
+  for (const id of ids) {
+    buf.push(id);
+    const s = enc.decode(buf);
+    if (!s.endsWith("�")) { out.push(s); buf = []; }
+  }
+  if (buf.length) out.push(enc.decode(buf));
+  return { n: ids.length, ps: out };
+}
+
+function update() {
+  const t = text.value;
+  const res = {};
+  if (tokenizers.kesme) {
+    const { ids, starts } = tokenizers.kesme.encode(t);
+    res.kesme = { n: ids.length, ps: pieces(t, starts) };
+  }
+  for (const k of ["o200k", "cl100k"]) if (tokenizers[k]) res[k] = tiktokenPieces(tokenizers[k], t);
+  const maxN = Math.max(1, ...Object.values(res).map((r) => r.n));
+  const meta = {
+    kesme: ["kesme-tr-32k", "32k vocabulary"],
+    o200k: ["GPT-4o", "o200k_base, 200k vocabulary"],
+    cl100k: ["GPT-4", "cl100k_base, 100k vocabulary"],
+  };
+  for (const k of Object.keys(meta)) {
+    const el = $(`#p-${k}`);
+    if (res[k]) renderPanel(el, ...meta[k], res[k].n, res[k].ps, maxN);
+    else if (!el.dataset.error) el.innerHTML = `<header><h2>${meta[k][0]} <small>loading…</small></h2></header>`;
+  }
+  const h = $("#headline");
+  if (res.kesme && res.o200k && res.o200k.n) {
+    const d = 1 - res.kesme.n / res.o200k.n;
+    h.innerHTML = d > 0
+      ? `kesme needs <strong>${Math.round(d * 100)}% fewer tokens</strong> than GPT-4o for this text.`
+      : `On this text kesme needs <strong>${Math.round(-d * 100)}% more tokens</strong> than GPT-4o.`;
+  } else h.textContent = "";
+  renderSplits(t);
+}
+
+function renderSplits(t) {
+  const body = $("#splits tbody");
+  body.innerHTML = "";
+  const seen = new Set();
+  for (const m of t.matchAll(/\p{L}+['’]\p{L}+/gu)) {
+    const w = m[0].replace("’", "'");
+    if (seen.has(w)) continue;
+    seen.add(w);
+    const gpt = preSplit(w, PATTERNS.cl100k);
+    const tr = preSplit(w, PATTERNS.tr);
+    const row = document.createElement("tr");
+    const fmt = (parts) => parts.map((p) => `<code>${p.replace(/</g, "&lt;")}</code>`).join(" | ");
+    row.innerHTML = `<td>${w}</td><td class="${gpt.length > tr.length ? "bad" : ""}">${fmt(gpt)}</td><td>${fmt(tr)}</td>`;
+    body.appendChild(row);
+  }
+  if (!seen.size) body.innerHTML = `<tr><td colspan="3" class="note">No <code>Name'suffix</code> words in this text. Try “Proper nouns + suffixes”.</td></tr>`;
+}
+
+document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-preset]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  text.value = PRESETS[b.dataset.preset];
+  update();
+}));
+let pending = 0;
+text.addEventListener("input", () => { cancelAnimationFrame(pending); pending = requestAnimationFrame(update); });
+
+text.value = PRESETS.news;
+update();
+
+fetch(RANKS_URL).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+  .then((ranks) => { tokenizers.kesme = new BPE(ranks, PATTERNS.tr); update(); })
+  .catch((e) => { const el = $("#p-kesme"); el.dataset.error = 1; el.innerHTML = `<p class="err">Could not load the kesme tokenizer (${e.message}).</p>`; });
+
+(async () => {
+  try {
+    const { Tiktoken } = await import(`${TIKTOKEN}/lite/+esm`);
+    const [o200k, cl100k] = await Promise.all([
+      import(`${TIKTOKEN}/ranks/o200k_base/+esm`), import(`${TIKTOKEN}/ranks/cl100k_base/+esm`),
+    ]);
+    tokenizers.o200k = new Tiktoken(o200k.default);
+    tokenizers.cl100k = new Tiktoken(cl100k.default);
+    update();
+  } catch (e) {
+    for (const k of ["o200k", "cl100k"]) {
+      const el = $(`#p-${k}`); el.dataset.error = 1;
+      el.innerHTML = `<p class="err">Could not load the comparison tokenizer from jsDelivr (offline?).</p>`;
+    }
+  }
+})();
+</script>
+</body>
+</html>

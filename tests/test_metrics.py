@@ -56,11 +56,15 @@ def test_morphology_perfect_and_none():
     assert (m.recall, m.exact) == (0.0, 0.0)
 
 
-def test_gold_file_is_valid():
-    gold = metrics.load_gold()
-    assert len(gold) >= 140
+@pytest.mark.parametrize(("name", "minimum"), [("hand", 140), ("paradigm", 1000)])
+def test_gold_file_is_valid(name, minimum):
+    gold = metrics.load_gold(name)
+    assert len(gold) >= minimum
     assert len({w for w, _ in gold}) == len(gold)
-    assert all(cuts for _, cuts in gold)
+    if name == "hand":
+        assert all(cuts for _, cuts in gold)
+    else:  # uninflected stems are kept on purpose: cutting them is a false positive
+        assert sum(1 for _, cuts in gold if cuts) > 0.9 * len(gold)
 
 
 @pytest.fixture(scope="module")

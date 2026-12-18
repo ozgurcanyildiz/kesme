@@ -31,7 +31,8 @@ def _cmd_tokens(a: argparse.Namespace) -> int:
 
 def evaluate(specs: list[str], docs: list[str], rounds: int = 1000, seed: int = 0) -> list[dict[str, object]]:
     """Score tokenizers; every metric gets a paired 95% bootstrap interval (``<name>_ci``)."""
-    gold = metrics.load_gold()
+    gold = metrics.load_gold("paradigm")
+    hand = metrics.load_gold("hand")
     apo_docs = sum(1 for d in docs if metrics._APOS.search(d))
     rs_docs, rs_apo, rs_gold = (Resampler(n, rounds, seed) for n in (len(docs), apo_docs, len(gold)))
     rows: list[dict[str, object]] = []
@@ -48,6 +49,7 @@ def evaluate(specs: list[str], docs: list[str], rounds: int = 1000, seed: int = 
         eff = metrics.efficiency_from(metrics.column_sums(eu))
         apo = metrics.apostrophe_from(metrics.column_sums(au, 3))
         mor = metrics.morphology_from(metrics.column_sums(mu, 4), len(mu))
+        mor_hand = metrics.morphology(seg, hand)
         row: dict[str, object] = {
             "tokenizer": seg.name,
             "vocab": seg.vocab_size,
@@ -62,6 +64,8 @@ def evaluate(specs: list[str], docs: list[str], rounds: int = 1000, seed: int = 
             "morph_recall": mor.recall,
             "morph_f1": mor.f1,
             "morph_exact": mor.exact,
+            "morph_hand_precision": mor_hand.precision,
+            "morph_hand_recall": mor_hand.recall,
             "mb_per_s": metrics.throughput(seg, docs),
         }
         if rounds:
@@ -99,7 +103,10 @@ def markdown(rows: list[dict[str, object]]) -> str:
             f"| {_pm(r, 'morph_precision', '.3f')} | {_pm(r, 'morph_recall', '.3f')} | {r['mb_per_s']:.1f} |"
         )
     lines.append("")
-    lines.append("± = half-width of a paired 95% bootstrap interval (1,000 resamples of documents / gold words).")
+    lines.append(
+        "± = half-width of a paired 95% bootstrap interval (1,000 resamples of documents / gold words). "
+        "Morph columns use the 4,222-word paradigm gold set."
+    )
     return "\n".join(lines)
 
 
