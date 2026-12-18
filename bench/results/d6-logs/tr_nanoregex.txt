@@ -1,0 +1,9 @@
+Total number of training tokens: 49,152,000
+Step 00000 | Validation bpb: 2.829466
+Step 00500 | Validation bpb: 1.424539
+Step 01000 | Validation bpb: 1.277418
+Step 01500 | Validation bpb: 1.208757
+Step 02000 | Validation bpb: 1.161062
+Step 02500 | Validation bpb: 1.130953
+Step 03000 | Validation bpb: 1.114645
+Total training time: 9.11m

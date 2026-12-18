@@ -1,0 +1,284 @@
+{
+ "env": {
+  "kesme": "0.1.0",
+  "python": "3.14.10",
+  "date": "2026-12-18",
+  "corpus": [
+   "fineweb2-tur-test.parquet"
+  ],
+  "documents": 2000,
+  "seed": 1,
+  "english_corpus": [
+   "shard_00001.parquet"
+  ]
+ },
+ "turkish": [
+  {
+   "tokenizer": "ytu-ce-cosmos/turkish-gpt2",
+   "vocab": 50257,
+   "tokens_per_word": 1.5533074911407105,
+   "bytes_per_token": 5.408616857735034,
+   "single_token_words": 0.7849309619864765,
+   "words_3plus": 0.047739685874613164,
+   "apostrophe_boundary": 1.0,
+   "apostrophe_clean": 0.8501136613624698,
+   "apostrophe_n": 13637,
+   "morph_precision": 0.8043478260869565,
+   "morph_recall": 0.14285714285714285,
+   "morph_f1": 0.24262295081967214,
+   "morph_exact": 0.041379310344827586,
+   "seconds": 4.2
+  },
+  {
+   "tokenizer": "kesme-tr-32k",
+   "vocab": 32727,
+   "tokens_per_word": 1.6509155869443801,
+   "bytes_per_token": 5.088839882709764,
+   "single_token_words": 0.709894824955409,
+   "words_3plus": 0.07299888158833859,
+   "apostrophe_boundary": 1.0,
+   "apostrophe_clean": 0.9666348903717826,
+   "apostrophe_n": 13637,
+   "morph_precision": 0.8243243243243243,
+   "morph_recall": 0.23552123552123552,
+   "morph_f1": 0.3663663663663664,
+   "morph_exact": 0.06896551724137931,
+   "seconds": 3.5
+  },
+  {
+   "tokenizer": "TURKCELL/Turkcell-LLM-7b-v1",
+   "vocab": 48351,
+   "tokens_per_word": 1.935434247234114,
+   "bytes_per_token": 4.340754584577488,
+   "single_token_words": 0.6295535084449089,
+   "words_3plus": 0.15792748756511943,
+   "apostrophe_boundary": 1.0,
+   "apostrophe_clean": 0.9815941922710274,
+   "apostrophe_n": 13637,
+   "morph_precision": 0.5043478260869565,
+   "morph_recall": 0.22393822393822393,
+   "morph_f1": 0.3101604278074866,
+   "morph_exact": 0.05517241379310345,
+   "seconds": 3.7
+  },
+  {
+   "tokenizer": "unsloth/gemma-3-1b-it",
+   "vocab": 262144,
+   "tokens_per_word": 2.2020250596278337,
+   "bytes_per_token": 3.8152359098264137,
+   "single_token_words": 0.4380986170223086,
+   "words_3plus": 0.23456155352507557,
+   "apostrophe_boundary": 1.0,
+   "apostrophe_clean": 0.9625284153406174,
+   "apostrophe_n": 13637,
+   "morph_precision": 0.4494949494949495,
+   "morph_recall": 0.3436293436293436,
+   "morph_f1": 0.38949671772428884,
+   "morph_exact": 0.15862068965517243,
+   "seconds": 3.5
+  },
+  {
+   "tokenizer": "unsloth/Llama-3.2-1B",
+   "vocab": 128000,
+   "tokens_per_word": 2.2248506359147346,
+   "bytes_per_token": 3.7760939751245983,
+   "single_token_words": 0.4455602383173102,
+   "words_3plus": 0.274509776747293,
+   "apostrophe_boundary": 1.0,
+   "apostrophe_clean": 0.7900564640316785,
+   "apostrophe_n": 13637,
+   "morph_precision": 0.3697478991596639,
+   "morph_recall": 0.33976833976833976,
+   "morph_f1": 0.35412474849094566,
+   "morph_exact": 0.15172413793103448,
+   "seconds": 4.3
+  },
+  {
+   "tokenizer": "o200k_base",
+   "vocab": 200019,
+   "tokens_per_word": 2.2334043369980834,
+   "bytes_per_token": 3.7616319367955855,
+   "single_token_words": 0.39505154810625326,
+   "words_3plus": 0.2754660395061249,
+   "apostrophe_boundary": 0.9994866906211044,
+   "apostrophe_clean": 0.7578646329837941,
+   "apostrophe_n": 13637,
+   "morph_precision": 0.41333333333333333,
+   "morph_recall": 0.3590733590733591,
+   "morph_f1": 0.384297520661157,
+   "morph_exact": 0.15862068965517243,
+   "seconds": 2.6
+  },
+  {
+   "tokenizer": "mistralai/Mistral-Nemo-Instruct-2407",
+   "vocab": 131072,
+   "tokens_per_word": 2.5042775434857023,
+   "bytes_per_token": 3.3547579834685863,
+   "single_token_words": 0.32708205427414805,
+   "words_3plus": 0.3577933336012717,
+   "apostrophe_boundary": 1.0,
+   "apostrophe_clean": 0.8046491163745692,
+   "apostrophe_n": 13637,
+   "morph_precision": 0.3651315789473684,
+   "morph_recall": 0.42857142857142855,
+   "morph_f1": 0.39431616341030196,
+   "morph_exact": 0.09655172413793103,
+   "seconds": 4.6
+  },
+  {
+   "tokenizer": "Qwen/Qwen3-0.6B",
+   "vocab": 151643,
+   "tokens_per_word": 2.5896205299913104,
+   "bytes_per_token": 3.2441992888656745,
+   "single_token_words": 0.3273841778704167,
+   "words_3plus": 0.3916491929280904,
+   "apostrophe_boundary": 1.0,
+   "apostrophe_clean": 0.5806262374422527,
+   "apostrophe_n": 13637,
+   "morph_precision": 0.36879432624113473,
+   "morph_recall": 0.4015444015444015,
+   "morph_f1": 0.3844731977818853,
+   "morph_exact": 0.12413793103448276,
+   "seconds": 4.8
+  },
+  {
+   "tokenizer": "cl100k_base",
+   "vocab": 100277,
+   "tokens_per_word": 2.9856075525355514,
+   "bytes_per_token": 2.8139147339357895,
+   "single_token_words": 0.22126672940119935,
+   "words_3plus": 0.5147867326164597,
+   "apostrophe_boundary": 1.0,
+   "apostrophe_clean": 0.579379628950649,
+   "apostrophe_n": 13637,
+   "morph_precision": 0.2969543147208122,
+   "morph_recall": 0.4517374517374517,
+   "morph_f1": 0.3583460949464012,
+   "morph_exact": 0.05517241379310345,
+   "seconds": 3.0
+  },
+  {
+   "tokenizer": "deepseek-ai/DeepSeek-V3",
+   "vocab": 128000,
+   "tokens_per_word": 3.1395963462447285,
+   "bytes_per_token": 2.6758997512143528,
+   "single_token_words": 0.19524529525652096,
+   "words_3plus": 0.549113793882413,
+   "apostrophe_boundary": 1.0,
+   "apostrophe_clean": 0.769670748698394,
+   "apostrophe_n": 13637,
+   "morph_precision": 0.2863741339491917,
+   "morph_recall": 0.47876447876447875,
+   "morph_f1": 0.35838150289017345,
+   "morph_exact": 0.04827586206896552,
+   "seconds": 5.0
+  },
+  {
+   "tokenizer": "gpt2",
+   "vocab": 50257,
+   "tokens_per_word": 3.780119158655079,
+   "bytes_per_token": 2.2224815486554195,
+   "single_token_words": 0.16612085775383578,
+   "words_3plus": 0.6491929280904264,
+   "apostrophe_boundary": 1.0,
+   "apostrophe_clean": 0.5924323531568527,
+   "apostrophe_n": 13637,
+   "morph_precision": 0.27239488117001825,
+   "morph_recall": 0.5752895752895753,
+   "morph_f1": 0.369727047146402,
+   "morph_exact": 0.027586206896551724,
+   "seconds": 3.1
+  }
+ ],
+ "regex_ablation": [
+  {
+   "tokenizer": "tr-regex-nanochat",
+   "vocab": 32759,
+   "tokens_per_word": 1.6353174168709697,
+   "bytes_per_token": 5.137378832486707,
+   "single_token_words": 0.7205855654215386,
+   "words_3plus": 0.06814411572719625,
+   "apostrophe_boundary": 1.0,
+   "apostrophe_clean": 0.8257681308205617,
+   "apostrophe_n": 13637,
+   "morph_precision": 0.7605633802816901,
+   "morph_recall": 0.2084942084942085,
+   "morph_f1": 0.32727272727272727,
+   "morph_exact": 0.07586206896551724,
+   "seconds": 3.5
+  },
+  {
+   "tokenizer": "tr-regex-tr",
+   "vocab": 32759,
+   "tokens_per_word": 1.6325511843106384,
+   "bytes_per_token": 5.1460837262369035,
+   "single_token_words": 0.7234113911682898,
+   "words_3plus": 0.06818014881665949,
+   "apostrophe_boundary": 1.0,
+   "apostrophe_clean": 0.9677348390408448,
+   "apostrophe_n": 13637,
+   "morph_precision": 0.7605633802816901,
+   "morph_recall": 0.2084942084942085,
+   "morph_f1": 0.32727272727272727,
+   "morph_exact": 0.07586206896551724,
+   "seconds": 3.6
+  }
+ ],
+ "english_control": [
+  {
+   "tokenizer": "o200k_base",
+   "en_tokens_per_word": 1.2790724251028256,
+   "tr_tokens_per_word": 2.2334043369980834
+  },
+  {
+   "tokenizer": "unsloth/Llama-3.2-1B",
+   "en_tokens_per_word": 1.2944565130439571,
+   "tr_tokens_per_word": 2.2248506359147346
+  },
+  {
+   "tokenizer": "cl100k_base",
+   "en_tokens_per_word": 1.295299064051538,
+   "tr_tokens_per_word": 2.9856075525355514
+  },
+  {
+   "tokenizer": "deepseek-ai/DeepSeek-V3",
+   "en_tokens_per_word": 1.3027999497170546,
+   "tr_tokens_per_word": 3.1395963462447285
+  },
+  {
+   "tokenizer": "Qwen/Qwen3-0.6B",
+   "en_tokens_per_word": 1.3231146752438567,
+   "tr_tokens_per_word": 2.5896205299913104
+  },
+  {
+   "tokenizer": "unsloth/gemma-3-1b-it",
+   "en_tokens_per_word": 1.3312544867659235,
+   "tr_tokens_per_word": 2.2020250596278337
+  },
+  {
+   "tokenizer": "gpt2",
+   "en_tokens_per_word": 1.3419323403490508,
+   "tr_tokens_per_word": 3.780119158655079
+  },
+  {
+   "tokenizer": "mistralai/Mistral-Nemo-Instruct-2407",
+   "en_tokens_per_word": 1.3453378671096552,
+   "tr_tokens_per_word": 2.5042775434857023
+  },
+  {
+   "tokenizer": "TURKCELL/Turkcell-LLM-7b-v1",
+   "en_tokens_per_word": 1.5073476473503278,
+   "tr_tokens_per_word": 1.935434247234114
+  },
+  {
+   "tokenizer": "kesme-tr-32k",
+   "en_tokens_per_word": 1.5940379386901293,
+   "tr_tokens_per_word": 1.6509155869443801
+  },
+  {
+   "tokenizer": "ytu-ce-cosmos/turkish-gpt2",
+   "en_tokens_per_word": 1.968655232491094,
+   "tr_tokens_per_word": 1.5533074911407105
+  }
+ ]
+}

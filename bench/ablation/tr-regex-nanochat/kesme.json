@@ -1,0 +1,23 @@
+{
+ "trainer": "rustbpe via nanochat-format tok_egit.py",
+ "training_data": [
+  "tr: HuggingFaceFW/fineweb-2 tur_Latn train 000_00000, filtered (ODC-By 1.0)",
+  "en: HuggingFaceFW/fineweb sample-10BT 000_00000, first 69 row groups (ODC-By 1.0)"
+ ],
+ "training": {
+  "karakter": {
+   "tr": 1840000576,
+   "en": 160000838,
+   "kod": 0
+  },
+  "tr_oran_hedef": 0.92,
+  "kod_oran_hedef": 0.0,
+  "belge_sinir": 10000,
+  "sure_sn": 63.2,
+  "sha256_16": "b67068f4d745981f",
+  "tarih": "2026-12-18 13:40"
+ },
+ "pattern": "'(?i:[sdmt]|ll|ve|re)|[^\\r\\n\\p{L}\\p{N}]?+\\p{L}+|\\p{N}{1,2}| ?[^\\s\\p{L}\\p{N}]++[\\r\\n]*|\\s*[\\r\\n]|\\s+(?!\\S)|\\s+",
+ "mergeable_tokens": 32759,
+ "special_tokens": {}
+}
