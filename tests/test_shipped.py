@@ -7,7 +7,7 @@ import pytest
 from kesme import bpe, metrics
 from kesme.tokenizer import TiktokenSegmenter, load
 
-DIR = Path(__file__).resolve().parent.parent / "tokenizers" / "kesme-tr-32k"
+DIR = Path(__file__).resolve().parent.parent / "src" / "kesme" / "tokenizers" / "kesme-tr-32k"
 TEXTS = [
     "Ankara'dan İstanbul'a gidiyoruz. Türkiye'mizdeki üniversitelerde okuyorum.",
     'func _ready() -> void:\n\tvar hız := 3.5\n\tprint("Merhaba, dünya!")\n',
@@ -42,3 +42,24 @@ def test_suffix_tokens(both):
     assert metrics.apostrophe(hf, ["Ankara'dan İstanbul'a"]).clean == 1.0
     # long suffix chains are not in a 32k vocabulary and get split: the metric must see that
     assert metrics.apostrophe(hf, ["Türkiye'mizdeki"]).clean == 0.0
+
+
+def test_package_api():
+    import kesme
+
+    assert kesme.available() == ["kesme-tr-32k"]
+    enc = kesme.load_tokenizer()
+    hf = kesme.load_tokenizer(backend="hf")
+    t = "Ankara'dan geldim"
+    assert enc.encode_ordinary(t) == hf.encode(t, add_special_tokens=False).ids
+    assert load("kesme:kesme-tr-32k").segment(t) == load(str(DIR)).segment(t)
+    with pytest.raises(ValueError):
+        kesme.load_tokenizer("nope")
+
+
+def test_tiktoken_only_dirs_load():
+    root = Path(__file__).resolve().parent.parent / "bench"
+    for d in [root / "ablation" / "tr-regex-tr", root / "sweep" / "kesme-tr-16k"]:
+        seg = load(str(d))
+        assert isinstance(seg, TiktokenSegmenter)
+        assert seg.segment("Ankara'dan")[1] == [0, 6]

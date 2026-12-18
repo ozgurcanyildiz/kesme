@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 
 from . import __version__, bpe, convert, corpus, metrics, patterns
+from .stats import Resampler
 from .tokenizer import load
 
 
@@ -28,8 +29,11 @@ def _cmd_tokens(a: argparse.Namespace) -> int:
     return 0
 
 
-def evaluate(specs: list[str], docs: list[str]) -> list[dict[str, object]]:
+def evaluate(specs: list[str], docs: list[str], rounds: int = 1000, seed: int = 0) -> list[dict[str, object]]:
+    """Score tokenizers; every metric gets a paired 95% bootstrap interval (``<name>_ci``)."""
     gold = metrics.load_gold()
+    apo_docs = sum(1 for d in docs if metrics._APOS.search(d))
+    rs_docs, rs_apo, rs_gold = (Resampler(n, rounds, seed) for n in (len(docs), apo_docs, len(gold)))
     rows: list[dict[str, object]] = []
     for spec in specs:
         try:
@@ -38,49 +42,70 @@ def evaluate(specs: list[str], docs: list[str]) -> list[dict[str, object]]:
             print(f"skip {spec}: {type(e).__name__}: {e}", file=sys.stderr)
             continue
         t0 = time.perf_counter()
-        eff = metrics.efficiency(seg, docs)
-        apo = metrics.apostrophe(seg, docs)
-        mor = metrics.morphology(seg, gold)
-        rows.append(
-            {
-                "tokenizer": seg.name,
-                "vocab": seg.vocab_size,
-                "tokens_per_word": eff.tokens_per_word,
-                "bytes_per_token": eff.bytes_per_token,
-                "single_token_words": eff.single_token_words,
-                "words_3plus": eff.words_3plus_tokens,
-                "apostrophe_boundary": apo.boundary,
-                "apostrophe_clean": apo.clean,
-                "apostrophe_n": apo.occurrences,
-                "morph_precision": mor.precision,
-                "morph_recall": mor.recall,
-                "morph_f1": mor.f1,
-                "morph_exact": mor.exact,
-                "seconds": round(time.perf_counter() - t0, 1),
-            }
-        )
+        eu = metrics.efficiency_units(seg, docs)
+        au = metrics.apostrophe_units(seg, docs)
+        mu = metrics.morphology_units(seg, gold)
+        eff = metrics.efficiency_from(metrics.column_sums(eu))
+        apo = metrics.apostrophe_from(metrics.column_sums(au, 3))
+        mor = metrics.morphology_from(metrics.column_sums(mu, 4), len(mu))
+        row: dict[str, object] = {
+            "tokenizer": seg.name,
+            "vocab": seg.vocab_size,
+            "tokens_per_word": eff.tokens_per_word,
+            "bytes_per_token": eff.bytes_per_token,
+            "single_token_words": eff.single_token_words,
+            "words_3plus": eff.words_3plus_tokens,
+            "apostrophe_boundary": apo.boundary,
+            "apostrophe_clean": apo.clean,
+            "apostrophe_n": apo.occurrences,
+            "morph_precision": mor.precision,
+            "morph_recall": mor.recall,
+            "morph_f1": mor.f1,
+            "morph_exact": mor.exact,
+            "mb_per_s": metrics.throughput(seg, docs),
+        }
+        if rounds:
+            row["tokens_per_word_ci"] = rs_docs.interval(eu, lambda c: metrics.efficiency_from(c).tokens_per_word)
+            row["words_3plus_ci"] = rs_docs.interval(eu, lambda c: metrics.efficiency_from(c).words_3plus_tokens)
+            row["apostrophe_clean_ci"] = rs_apo.interval(au, lambda c: metrics.apostrophe_from(c).clean)
+            row["morph_precision_ci"] = rs_gold.interval(mu, lambda c: metrics.morphology_from(c, len(gold)).precision)
+            row["morph_recall_ci"] = rs_gold.interval(mu, lambda c: metrics.morphology_from(c, len(gold)).recall)
+        row["seconds"] = round(time.perf_counter() - t0, 1)
+        rows.append(row)
     return rows
+
+
+def _pm(r: dict[str, object], key: str, fmt: str) -> str:
+    """``value ±half-width`` of the bootstrap interval, or just the value."""
+    v = float(r[key])  # type: ignore[arg-type]
+    ci = r.get(key + "_ci")
+    if not ci:
+        return format(v, fmt)
+    lo, hi = (float(x) for x in ci)  # type: ignore[attr-defined]
+    return f"{format(v, fmt)} ±{format((hi - lo) / 2, fmt)}"
 
 
 def markdown(rows: list[dict[str, object]]) -> str:
     head = (
         "| tokenizer | vocab | tokens/word ↓ | bytes/token ↑ | 3+ tokens ↓ "
-        "| `'ek` intact ↑ | morph cut precision ↑ | morph recall |"
+        "| `'ek` intact ↑ | morph cut precision ↑ | morph recall | MB/s ↑ |"
     )
-    sep = "|---|---:|---:|---:|---:|---:|---:|---:|"
+    sep = "|---|---:|---:|---:|---:|---:|---:|---:|---:|"
     lines = [head, sep]
     for r in rows:
         lines.append(
-            f"| {r['tokenizer']} | {r['vocab']:,} | {r['tokens_per_word']:.3f} | {r['bytes_per_token']:.2f} "
-            f"| {r['words_3plus']:.1%} | {r['apostrophe_clean']:.1%} "
-            f"| {r['morph_precision']:.3f} | {r['morph_recall']:.3f} |"
+            f"| {r['tokenizer']} | {r['vocab']:,} | {_pm(r, 'tokens_per_word', '.3f')} | {r['bytes_per_token']:.2f} "
+            f"| {_pm(r, 'words_3plus', '.1%')} | {_pm(r, 'apostrophe_clean', '.1%')} "
+            f"| {_pm(r, 'morph_precision', '.3f')} | {_pm(r, 'morph_recall', '.3f')} | {r['mb_per_s']:.1f} |"
         )
+    lines.append("")
+    lines.append("± = half-width of a paired 95% bootstrap interval (1,000 resamples of documents / gold words).")
     return "\n".join(lines)
 
 
 def _cmd_eval(a: argparse.Namespace) -> int:
     docs = corpus.sample(a.corpus, a.limit, a.seed)
-    rows = evaluate(a.tokenizer, docs)
+    rows = evaluate(a.tokenizer, docs, a.bootstrap)
     print(json.dumps(rows, ensure_ascii=False, indent=1) if a.format == "json" else markdown(rows))
     return 0 if rows else 1
 
@@ -176,6 +201,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--limit", type=int, default=2000)
     s.add_argument("--seed", type=int, default=1)
     s.add_argument("--format", choices=["md", "json"], default="md")
+    s.add_argument("--bootstrap", type=int, default=1000, help="resampling rounds for 95%% intervals (0 = off)")
     s.set_defaults(fn=_cmd_eval)
 
     s = sub.add_parser("train", help="train a byte-level BPE tokenizer")

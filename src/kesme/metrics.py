@@ -22,7 +22,8 @@ Morpheme boundaries (``morphology``)
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+import time
+from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass
 from importlib import resources
 
@@ -48,34 +49,42 @@ class Efficiency:
         return asdict(self)
 
 
-def efficiency(seg: Segmenter, texts: Iterable[str]) -> Efficiency:
-    n_tok = n_word = n_bytes = single = three = 0
+def efficiency_units(seg: Segmenter, texts: Iterable[str]) -> list[tuple[int, int, int, int, int]]:
+    """Per document: (tokens, words, bytes, single-token words, words split into 3+ tokens)."""
+    units = []
     for text in texts:
         count, starts = seg.segment(text)
-        n_tok += count
-        n_bytes += len(text.encode("utf-8"))
-        start_set = starts
-        si = 0
+        n_word = single = three = si = 0
         for m in _WORD.finditer(text):
             n_word += 1
             # boundaries strictly inside the word
-            while si < len(start_set) and start_set[si] <= m.start():
+            while si < len(starts) and starts[si] <= m.start():
                 si += 1
             j = si
-            while j < len(start_set) and start_set[j] < m.end():
+            while j < len(starts) and starts[j] < m.end():
                 j += 1
             pieces = 1 + (j - si)
             single += pieces == 1
             three += pieces >= 3
+        units.append((count, n_word, len(text.encode("utf-8")), single, three))
+    return units
+
+
+def efficiency_from(sums: Sequence[float]) -> Efficiency:
+    n_tok, n_word, n_bytes, single, three = sums
     return Efficiency(
-        tokens=n_tok,
-        words=n_word,
-        bytes=n_bytes,
+        tokens=int(n_tok),
+        words=int(n_word),
+        bytes=int(n_bytes),
         tokens_per_word=n_tok / max(1, n_word),
         bytes_per_token=n_bytes / max(1, n_tok),
         single_token_words=single / max(1, n_word),
         words_3plus_tokens=three / max(1, n_word),
     )
+
+
+def efficiency(seg: Segmenter, texts: Iterable[str]) -> Efficiency:
+    return efficiency_from(column_sums(efficiency_units(seg, texts)))
 
 
 @dataclass
@@ -85,15 +94,19 @@ class Apostrophe:
     clean: float
 
 
-def apostrophe(seg: Segmenter, texts: Iterable[str]) -> Apostrophe:
-    n = ok_boundary = ok_clean = 0
+def apostrophe_units(seg: Segmenter, texts: Iterable[str]) -> list[tuple[int, int, int]]:
+    """Per document that contains ``Name'suffix``: (occurrences, boundary ok, clean)."""
+    units = []
     for text in texts:
-        if "'" not in text and "’" not in text:
+        if "'" not in text and "\u2019" not in text:
+            continue
+        matches = list(_APOS.finditer(text))
+        if not matches:
             continue
         _, starts = seg.segment(text)
         start_set = set(starts)
-        for m in _APOS.finditer(text):
-            n += 1
+        ok_boundary = ok_clean = 0
+        for m in matches:
             a = m.start()  # index of the apostrophe (the lookbehind letter is not part of the match)
             end = m.end()
             if a not in start_set:
@@ -103,7 +116,17 @@ def apostrophe(seg: Segmenter, texts: Iterable[str]) -> Apostrophe:
             ends_clean = end >= len(text) or end in start_set
             if ends_clean and (not inside or inside == [a + 1]):
                 ok_clean += 1
-    return Apostrophe(occurrences=n, boundary=ok_boundary / max(1, n), clean=ok_clean / max(1, n))
+        units.append((len(matches), ok_boundary, ok_clean))
+    return units
+
+
+def apostrophe_from(sums: Sequence[float]) -> Apostrophe:
+    n, ok_boundary, ok_clean = sums
+    return Apostrophe(occurrences=int(n), boundary=ok_boundary / max(1, n), clean=ok_clean / max(1, n))
+
+
+def apostrophe(seg: Segmenter, texts: Iterable[str]) -> Apostrophe:
+    return apostrophe_from(column_sums(apostrophe_units(seg, texts), 3))
 
 
 def load_gold() -> list[tuple[str, list[int]]]:
@@ -134,20 +157,52 @@ class Morphology:
     exact: float
 
 
-def morphology(seg: Segmenter, gold: list[tuple[str, list[int]]] | None = None) -> Morphology:
-    """Each word is tokenized the way it appears mid-sentence: with a leading space."""
+def morphology_units(
+    seg: Segmenter, gold: list[tuple[str, list[int]]] | None = None
+) -> list[tuple[int, int, int, int]]:
+    """Per gold word: (true positive cuts, false positive cuts, missed cuts, exact match).
+
+    Each word is tokenized the way it appears mid-sentence: with a leading space.
+    """
     gold = gold if gold is not None else load_gold()
-    tp = fp = fn = exact = 0
+    units = []
     for word, cuts in gold:
         _, starts = seg.segment(" " + word)
         pred = {s - 1 for s in starts if 1 < s < len(word) + 1}
         g = set(cuts)
-        tp += len(pred & g)
-        fp += len(pred - g)
-        fn += len(g - pred)
-        exact += pred == g
+        units.append((len(pred & g), len(pred - g), len(g - pred), int(pred == g)))
+    return units
+
+
+def morphology_from(sums: Sequence[float], words: int) -> Morphology:
+    tp, fp, fn, exact = sums
     p = tp / max(1, tp + fp)
     r = tp / max(1, tp + fn)
-    return Morphology(
-        words=len(gold), precision=p, recall=r, f1=2 * p * r / max(1e-12, p + r), exact=exact / max(1, len(gold))
-    )
+    return Morphology(words=words, precision=p, recall=r, f1=2 * p * r / max(1e-12, p + r), exact=exact / max(1, words))
+
+
+def morphology(seg: Segmenter, gold: list[tuple[str, list[int]]] | None = None) -> Morphology:
+    units = morphology_units(seg, gold)
+    return morphology_from(column_sums(units, 4), len(units))
+
+
+def column_sums(units: Sequence[Sequence[int]], width: int = 5) -> list[float]:
+    return [float(sum(u[i] for u in units)) for i in range(width)] if units else [0.0] * width
+
+
+def throughput(seg: Segmenter, texts: Sequence[str], repeats: int = 3) -> float:
+    """Encoding speed in MB of UTF-8 per second, one call per document (best of ``repeats``).
+
+    Both tiktoken's ``encode_ordinary`` and Hugging Face's single ``encode`` run on one thread, so this
+    is per-core speed; batch APIs scale it with cores.
+    """
+    n_bytes = sum(len(t.encode("utf-8")) for t in texts)
+    for t in texts[:20]:  # warm up caches / lazy init
+        seg.encode(t)
+    best = float("inf")
+    for _ in range(repeats):
+        t0 = time.perf_counter()
+        for t in texts:
+            seg.encode(t)
+        best = min(best, time.perf_counter() - t0)
+    return n_bytes / 1e6 / max(best, 1e-9)

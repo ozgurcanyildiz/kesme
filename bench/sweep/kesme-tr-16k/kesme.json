@@ -1,0 +1,24 @@
+{
+ "trainer": "rustbpe via nanochat-format tok_egit.py",
+ "training_data": [
+  "tr: HuggingFaceFW/fineweb-2 tur_Latn train 000_00000, filtered (ODC-By 1.0)",
+  "en: HuggingFaceFW/fineweb sample-10BT 000_00000, first 69 row groups (ODC-By 1.0)",
+  "code: godot-dodo (MIT repos), godot-demo-projects (MIT), Godot class reference XML (MIT), godot-docs (CC BY 3.0)"
+ ],
+ "training": {
+  "karakter": {
+   "tr": 1640000652,
+   "en": 200005719,
+   "kod": 103947360
+  },
+  "tr_oran_hedef": 0.82,
+  "kod_oran_hedef": 0.08,
+  "belge_sinir": 40000,
+  "sure_sn": 63.9,
+  "sha256_16": "a8270ae81eccf090",
+  "tarih": "2026-12-18 13:56"
+ },
+ "pattern": "'\\p{L}+|[^\\r\\n\\p{L}\\p{N}]?+\\p{L}+|\\p{N}{1,2}| ?[^\\s\\p{L}\\p{N}]++[\\r\\n]*|\\s*[\\r\\n]|\\s+(?!\\S)|\\s+",
+ "mergeable_tokens": 16343,
+ "special_tokens": {}
+}

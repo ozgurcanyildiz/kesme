@@ -15,6 +15,9 @@ class FixedSegmenter:
     name: str = "fixed"
     vocab_size: int = 0
 
+    def encode(self, text):
+        return list(range(self.segment(text)[0]))
+
     def segment(self, text):
         starts, pos = [], 0
         for p in self.pieces[text]:
@@ -75,3 +78,31 @@ def test_tiktoken_and_hf_segmenters_agree(tiny):
     b = HFSegmenter("h", to_hf(ranks))
     for t in [*texts, "çok ğüzel ş 🎮x"]:
         assert a.segment(t) == b.segment(t)
+
+
+def test_bootstrap_interval_contains_estimate_and_narrows():
+    from kesme.stats import Resampler
+
+    rng = __import__("random").Random(3)
+    units = [(rng.randint(5, 15), 10) for _ in range(400)]  # ~1.0 tokens per word
+
+    def ratio(c):
+        return c[0] / c[1]
+
+    point = ratio([sum(u[0] for u in units), sum(u[1] for u in units)])
+    lo, hi = Resampler(400, 300, 1).interval(units, ratio)
+    assert lo < point < hi
+    lo2, hi2 = Resampler(100, 300, 1).interval(units[:100], ratio)
+    assert (hi2 - lo2) > (hi - lo)  # fewer units -> wider interval
+
+
+def test_bootstrap_rejects_mismatched_units():
+    from kesme.stats import Resampler
+
+    with pytest.raises(ValueError):
+        Resampler(10, 5).interval([(1, 1)] * 9, lambda c: c[0])
+
+
+def test_throughput_positive(tiny):
+    texts, ranks = tiny
+    assert metrics.throughput(TiktokenSegmenter("t", encoding(ranks)), texts, repeats=1) > 0

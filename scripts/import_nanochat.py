@@ -1,7 +1,8 @@
 """Import a nanochat-format tokenizer (tokenizer.pkl from tok_egit.py) into kesme's format.
 
 Only run this on pickles you produced yourself: unpickling executes code.
-  python scripts/import_nanochat.py ~/…/tok-v1b/tokenizer.pkl tokenizers/kesme-tr-32k --meta ~/…/tok-v1b/meta.json
+  python scripts/import_nanochat.py ~/…/tok-v2/tokenizer.pkl src/kesme/tokenizers/kesme-tr-32k \
+      --meta ~/…/tok-v2/meta.json
 """
 
 import argparse

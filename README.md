@@ -40,31 +40,32 @@ and `'nın` become shared tokens across every proper noun, and English contracti
 ## Install & use
 
 ```bash
-git clone https://github.com/ozgurcanyildiz/kesme && cd kesme   # the tokenizer files live in the repo
-pip install -e .                                                # add [parquet,hub] for the benchmark
+pip install https://github.com/ozgurcanyildiz/kesme/releases/download/v0.2.0/kesme-0.2.0-py3-none-any.whl
+pip install "kesme[parquet,hub] @ git+https://github.com/ozgurcanyildiz/kesme"   # extras for the benchmark
+```
+
+The tokenizer ships inside the package, so no clone is needed:
+
+```python
+import kesme
+
+enc = kesme.load_tokenizer()  # tiktoken.Encoding
+enc.encode("Türkiye'mizde", allowed_special="all")
+
+tok = kesme.load_tokenizer(backend="hf")  # tokenizers.Tokenizer
+from transformers import PreTrainedTokenizerFast
+
+hf = PreTrainedTokenizerFast(tokenizer_object=tok)
 ```
 
 ```console
-$ kesme tokens "Ankara'dan İstanbul'a gidiyoruz." -t tokenizers/kesme-tr-32k -t tiktoken:o200k_base
+$ kesme tokens "Ankara'dan İstanbul'a gidiyoruz." -t kesme:kesme-tr-32k -t tiktoken:o200k_base
 kesme-tr-32k (6 tokens): Ankara | 'dan |  İstanbul | 'a |  gidiyoruz | .
 o200k_base (9 tokens): An | kara | 'd | an |  İstanbul | 'a |  gid | iyoruz | .
 
-$ kesme eval -c turkish.parquet -t tokenizers/kesme-tr-32k -t hf:Qwen/Qwen3-0.6B -t tiktoken:cl100k_base
+$ kesme eval -c turkish.parquet -t kesme:kesme-tr-32k -t hf:Qwen/Qwen3-0.6B -t tiktoken:cl100k_base
 $ kesme train corpus.txt -o my-tok --vocab 32768 --pattern tr      # Rust trainer (HF tokenizers)
 $ kesme train corpus.txt -o my-tok --vocab 4096 --backend ref      # the readable pure-Python trainer
-```
-
-To load the tokenizer from Python:
-
-```python
-from transformers import PreTrainedTokenizerFast  # Hugging Face
-
-tok = PreTrainedTokenizerFast(tokenizer_file="tokenizers/kesme-tr-32k/tokenizer.json")
-
-from kesme.bpe import load_dir  # tiktoken
-
-enc = load_dir("tokenizers/kesme-tr-32k")
-enc.encode("Türkiye'mizde", allowed_special="all")
 ```
 
 `tokenizer.json` and `kesme.tiktoken` produce **identical ids**. The converter rebuilds Hugging Face merge lists from
@@ -77,23 +78,29 @@ tokenizer. A one-off check on 4,000 Turkish and English documents found 0 differ
 (`bench/results/`). The evaluation text is the FineWeb-2 `tur_Latn` **test** split (`bench/fetch_corpus.py`), and
 kesme was trained only on the train split. CI repeats a smaller run on every push.
 
-| tokenizer | vocab | tokens/word ↓ | bytes/token ↑ | 3+ tokens ↓ | `'ek` intact ↑ | morph cut precision ↑ | morph recall |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| ytu-ce-cosmos/turkish-gpt2 | 50,257 | 1.553 | 5.41 | 4.8% | 85.0% | 0.804 | 0.143 |
-| **kesme-tr-32k** | 32,727 | **1.651** | 5.09 | 7.3% | **96.7%** | **0.824** | 0.236 |
-| TURKCELL/Turkcell-LLM-7b-v1 | 48,351 | 1.935 | 4.34 | 15.8% | 98.2% | 0.504 | 0.224 |
-| gemma-3 | 262,144 | 2.202 | 3.82 | 23.5% | 96.3% | 0.449 | 0.344 |
-| Llama-3.2 | 128,000 | 2.225 | 3.78 | 27.5% | 79.0% | 0.370 | 0.340 |
-| o200k_base (GPT-4o) | 200,019 | 2.233 | 3.76 | 27.5% | 75.8% | 0.413 | 0.359 |
-| Mistral-Nemo | 131,072 | 2.504 | 3.35 | 35.8% | 80.5% | 0.365 | 0.429 |
-| Qwen3 | 151,643 | 2.590 | 3.24 | 39.2% | 58.1% | 0.369 | 0.402 |
-| cl100k_base (GPT-4) | 100,277 | 2.986 | 2.81 | 51.5% | 57.9% | 0.297 | 0.452 |
-| DeepSeek-V3 | 128,000 | 3.140 | 2.68 | 54.9% | 77.0% | 0.286 | 0.479 |
-| gpt2 | 50,257 | 3.780 | 2.22 | 64.9% | 59.2% | 0.272 | 0.575 |
+| tokenizer | vocab | tokens/word ↓ | 3+ tokens ↓ | `'ek` intact ↑ | morph cut precision ↑ | MB/s ↑ |
+|---|---:|---:|---:|---:|---:|---:|
+| ytu-ce-cosmos/turkish-gpt2 | 50,257 | 1.553 ±0.013 | 4.8% | 85.0% ±1.6% | 0.80 ±0.11 | 3.4 |
+| **kesme-tr-32k** | 32,768 | **1.651** ±0.015 | 7.3% | **96.7%** ±0.4% | **0.82** ±0.09 | **18.0** |
+| TURKCELL/Turkcell-LLM-7b-v1 | 48,351 | 1.935 ±0.017 | 15.8% | 98.2% ±0.4% | 0.50 ±0.10 | 3.9 |
+| gemma-3 | 262,144 | 2.202 ±0.017 | 23.5% | 96.3% ±0.6% | 0.45 ±0.08 | 4.2 |
+| Llama-3.2 | 128,000 | 2.225 ±0.015 | 27.5% | 79.0% ±1.7% | 0.37 ±0.07 | 3.3 |
+| o200k_base (GPT-4o) | 200,019 | 2.233 ±0.016 | 27.5% | 75.8% ±1.6% | 0.41 ±0.07 | 16.7 |
+| Mistral-Nemo | 131,072 | 2.504 ±0.018 | 35.8% | 80.5% ±1.2% | 0.37 ±0.05 | 3.2 |
+| Qwen3 | 151,643 | 2.590 ±0.016 | 39.2% | 58.1% ±1.5% | 0.37 ±0.06 | 2.8 |
+| cl100k_base (GPT-4) | 100,277 | 2.986 ±0.019 | 51.5% | 57.9% ±1.5% | 0.30 ±0.04 | 13.0 |
+| DeepSeek-V3 | 128,000 | 3.140 ±0.020 | 54.9% | 77.0% ±1.3% | 0.29 ±0.04 | 3.0 |
+| gpt2 | 50,257 | 3.780 ±0.026 | 64.9% | 59.2% ±1.6% | 0.27 ±0.03 | 14.2 |
+
+± is the half-width of a paired 95% bootstrap interval (1,000 resamples of the 2,000 documents, or of the 145 gold
+words). Morph recall, bytes/token and the English control are in `bench/results/results.md`.
 
 **What the columns mean** (`src/kesme/metrics.py`):
 
 * **tokens/word** is fertility, and lower is better. **3+ tokens** is the share of words shattered into three or more pieces.
+* **MB/s** is single-thread encoding speed (one call per document, best of three). It mostly measures the *library*:
+  tiktoken-backed tokenizers run at 13–21 MB/s and Hugging Face `tokenizers` at about 3–4 MB/s, kesme included (4.8 MB/s
+  through `tokenizer.json`). Repeated runs vary by about ±15%.
 * **`'ek` intact** checks every `Name'suffix` in the corpus. The writer's apostrophe marks the stem/suffix boundary, so
   each occurrence is a free, exact gold label. The suffix counts as intact if it starts at a token boundary and is not
   split further (`'dan`, or `'` + `dan`).
@@ -104,16 +111,36 @@ kesme was trained only on the train split. CI repeats a smaller run on every pus
 
 **Reading it honestly:**
 
-* The Turkish-only Cosmos GPT-2 tokenizer is more compact on Turkish (1.55 vs 1.65), but it has a larger vocabulary
-  and **1.97 tokens/word on English**. kesme-tr-32k keeps English at 1.59 because ~10% of its training text was English
+* The Turkish-only Cosmos GPT-2 tokenizer is more compact on Turkish (1.55 vs 1.65), but it has a 50k vocabulary.
+  At **equal size the two are tied**: kesme's 48k sweep point scores 1.564 ±0.014 against Cosmos's 1.553 ±0.013 (see
+  the sweep below), while keeping suffixes intact (97.6% vs 85.0%) and costing far less on English (Cosmos needs
+  **1.97 tokens/word on English**). kesme-tr-32k keeps English at 1.59 because ~10% of its training text was English
   and ~5% code. Every tokenizer's English/Turkish trade-off is in `bench/results/results.md`. OpenAI's and Meta's
   tokenizers pay 1.72–2.82× more tokens for Turkish than for English. kesme pays 1.04×.
 * Morph precision tracks Turkish-specific training (0.80–0.82) much more than vocabulary size. Gemma's 262k
   vocabulary only reaches 0.45.
-* The gold list is small, hand-made by one annotator, and mostly inflection. It is also sensitive to small vocabulary
-  changes: retraining the same recipe with a different English source moved morph precision by about ±0.05
-  (0.770 → 0.824 for kesme-tr-32k, 0.826 → 0.761 for the ablation pair), while every other column moved by under
-  0.3%. Read the morph columns as tiers (Turkish-trained ≈ 0.8, multilingual ≈ 0.3–0.45), not as a ranking.
+* The gold list is small, hand-made by one annotator, and mostly inflection. The intervals show the consequence:
+  morph precision is ±0.03–0.12, against ±0.4–1.7 points for suffix integrity, which is scored on thousands of corpus
+  occurrences. Retraining the same recipe with a different English source also moved it by about ±0.05. Read the morph
+  column as tiers (Turkish-trained ≈ 0.8, multilingual ≈ 0.3–0.5), not as a ranking. Growing the list is on the
+  [roadmap](ROADMAP.md).
+
+## How vocabulary size trades off
+
+Same data and regex, five sizes (`bench/sweep/`, special tokens included in the count):
+
+| vocab | tokens/word ↓ | 3+ tokens ↓ | `'ek` intact ↑ | morph cut precision ↑ |
+|---:|---:|---:|---:|---:|
+| 16k | 1.835 ±0.016 | 12.3% | 93.7% | 0.77 ±0.08 |
+| 24k | 1.723 ±0.015 | 9.1% | 96.3% | 0.81 ±0.08 |
+| **32k (released)** | **1.651** ±0.015 | 7.3% | 96.7% | 0.82 ±0.09 |
+| 48k | 1.564 ±0.014 | 5.4% | 97.6% | 0.88 ±0.09 |
+| 64k | 1.514 ±0.013 | 4.3% | 97.7% | 0.84 ±0.12 |
+
+Each doubling buys less: 16k → 32k saves 10.0% of tokens, 32k → 64k saves 8.3%, and the embedding and output layers
+grow in proportion. 32k stays the release size because it was the size the small models in this project could afford
+(the d12 model's embedding + unembedding at 64k would be 2× larger). A larger model should take 48k or 64k. At 64k
+kesme beats the Turkish-only tokenizer outright (1.514 vs 1.553).
 
 ## What the regex change is worth
 
@@ -121,8 +148,11 @@ Two 32k tokenizers were trained on identical data and differ **only** in the pre
 
 | | tokens/word | `'ek` intact | morph cut precision |
 |---|---:|---:|---:|
-| nanochat / GPT-4 regex | 1.635 | 82.6% | 0.761 |
-| kesme regex | 1.633 | **96.8%** | 0.761 |
+| nanochat / GPT-4 regex | 1.635 ±0.015 | 82.6% ±1.6% | 0.76 ±0.11 |
+| kesme regex | 1.633 ±0.015 | **96.8%** ±0.4% | 0.76 ±0.11 |
+
+The intervals do not overlap for suffix integrity, and they overlap entirely for efficiency: the regex buys correct
+suffixes for free.
 
 Each tokenizer was then used to train the same small GPT from scratch (nanochat, depth 6, 49M Turkish tokens, one
 RTX 4050 laptop GPU, 9 min per run). Validation is the held-out FineWeb-2 test split, and bits-per-byte keeps the
@@ -164,8 +194,9 @@ src/kesme/
   metrics.py     efficiency, apostrophe-suffix integrity, morpheme-boundary precision/recall
   normalize.py   Turkish case mapping (I/ı, İ/i) and safe normalization
   data/morph_gold_tr.tsv   145 hand-segmented words (CC0)
-bench/           run.py (tables), plot.py (chart), fetch_corpus.py, ablation tokenizers, results
-tokenizers/kesme-tr-32k/   tokenizer.json + kesme.tiktoken + kesme.json (pattern, special tokens, training mix)
+  stats.py       paired percentile bootstrap (the same resamples for every tokenizer)
+  tokenizers/kesme-tr-32k/  tokenizer.json + kesme.tiktoken + kesme.json (pattern, special tokens, training mix)
+bench/           run.py (tables), plot.py (chart), fetch_corpus.py, ablation/ and sweep/ tokenizers, results
 ```
 
 Some details that took the most care:
@@ -184,7 +215,7 @@ Some details that took the most care:
 kesme-tr-32k was trained by the author on about 1.94B characters: 84% FineWeb-2 `tur_Latn` (train split; ODC-By 1.0),
 10% English from FineWeb (`sample-10BT`; ODC-By 1.0), and 5% Godot/GDScript code: godot-dodo (MIT-licensed
 repositories), Godot demo projects and class reference (MIT) and the Godot docs (CC BY 3.0).
-The exact mix is in `tokenizers/kesme-tr-32k/kesme.json`. The 32 `<|rezerv_N|>` special tokens are reserved for
+The exact mix is in `src/kesme/tokenizers/kesme-tr-32k/kesme.json`. The 32 `<|rezerv_N|>` special tokens are reserved for
 later fine-tuning (tool calls, roles) so the embedding matrix never needs resizing.
 
 Every source permits commercial use. An earlier version used English from Nemotron-ClimbMix (CC BY-NC 4.0). It was
@@ -192,3 +223,7 @@ retrained with FineWeb on the same recipe before release, and the benchmark numb
 (tokens/word 1.652 → 1.651, suffix integrity 97.0% → 96.7%).
 
 Code and tokenizer files: MIT (attribution for the training data as listed above). Gold morphology list: CC0.
+
+## Roadmap
+
+Next steps, including the GPU experiments that would settle the regex question, are in [ROADMAP.md](ROADMAP.md).
