@@ -213,6 +213,20 @@ The first version of kesme-tr-32k (the same recipe with ClimbMix English) was al
 on 2.46B tokens on Kaggle's free 2×T4. It reached **0.797 val bpb, 58.2% XCOPA-tr and 30.1% Belebele-tr**. That model
 is not distributed here.
 
+## Swapping it into a pretrained model
+
+The kesme vocabulary was transplanted into Qwen3-0.6B-Base (embeddings initialised from Qwen's own sub-tokens), and both models were then trained on the same 160 MB of Turkish:
+
+| | Qwen tokenizer | kesme |
+|---|---|---|
+| params | 596M | 474M |
+| tokens per byte | 0.307 | 0.195 |
+| time for the same text | 8.8 h | 5.0 h |
+| val bits/byte | 1.046 | 1.066 |
+| Belebele tr | 36.0 | 33.2 |
+
+The transplanted model gets within 2% of the original on bits per byte while training 1.77× faster. Details: [experiments/transplant/RESULTS.md](experiments/transplant/RESULTS.md).
+
 ## How it is built
 
 ```
